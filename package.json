@@ -1,0 +1,61 @@
+{
+  "name": "game-sdk",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.modern.js",
+  "unpkg": "dist/index.umd.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.modern.js",
+      "require": "./dist/index.cjs"
+    },
+    "./eth": {
+      "types": "./dist/eth.d.ts",
+      "import": "./dist/eth/game-sdk.modern.js",
+      "require": "./dist/eth/game-sdk.cjs"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server/game-sdk.modern.js",
+      "require": "./dist/server/game-sdk.cjs"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && npm run build:main && npm run build:server && npm run build:eth",
+    "build:main": "microbundle --tsconfig tsconfig.json --no-sourcemap --format modern,cjs src/index.ts",
+    "build:server": "microbundle --tsconfig tsconfig.json --no-sourcemap --format modern,cjs src/server.ts -o dist/server",
+    "build:eth": "microbundle --tsconfig tsconfig.json --no-sourcemap --format modern,cjs src/eth.ts -o dist/eth"
+  },
+  "dependedcies": {
+    "@solana/kit": "^3.0.3"
+  },
+  "devDependencies": {
+    "microbundle": "^0.15.1",
+    "viem": "^2.46.2"
+  },
+  "dependencies": {
+    "@irys/upload": "^0.0.15",
+    "@irys/upload-ethereum": "^0.0.16",
+    "@irys/upload-solana": "^0.1.8",
+    "@metaplex-foundation/mpl-token-metadata": "^3.4.0",
+    "@metaplex-foundation/mpl-toolbox": "^0.10.0",
+    "@metaplex-foundation/umi": "^1.4.1",
+    "@metaplex-foundation/umi-bundle-defaults": "^1.4.1",
+    "@metaplex-foundation/umi-web3js-adapters": "^1.4.1",
+    "@project-serum/anchor": "^0.26.0",
+    "form-data": "^4.0.5"
+  },
+  "peerDependencies": {
+    "@metaplex-foundation/mpl-token-metadata": "^3.4.0",
+    "@metaplex-foundation/mpl-toolbox": "^0.10.0",
+    "@metaplex-foundation/umi": "^1.4.1",
+    "@metaplex-foundation/umi-bundle-defaults": "^1.4.1",
+    "@metaplex-foundation/umi-web3js-adapters": "^1.4.1"
+  }
+}
