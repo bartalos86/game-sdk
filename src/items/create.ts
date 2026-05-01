@@ -1,31 +1,22 @@
 import { ItemMetadata } from "../base/metadata";
 
-import { createNoopSigner, createSignerFromKeypair, generatedSignerIdentity, generateSigner, Keypair, percentAmount, PublicKey, Signer, signerIdentity, signerPayer, some, transactionBuilder } from '@metaplex-foundation/umi'
-import {
-  createNft,
-  fetchAllDigitalAssetByOwner,
-  mplTokenMetadata,
-} from '@metaplex-foundation/mpl-token-metadata'
-import { createUmi } from '@metaplex-foundation/umi-bundle-defaults'
+import { createNoopSigner, createSignerFromKeypair, generateSigner, Keypair, percentAmount, PublicKey, signerIdentity } from '@metaplex-foundation/umi'
+import { createNft } from '@metaplex-foundation/mpl-token-metadata'
 
 import { createFeeTransferTransaction, fetchAssetCostToStore, uploadAssets } from "./irys";
-import { createDevnetUmi, generateGameItemPda } from "src/base";
+import { createDevnetUmi } from "src/base";
 
 
+/** Returns an unsigned SOL transfer transaction that pays for Irys storage (image + metadata). */
 export async function createFileUploadFeeTransferTransaction(userAddress: PublicKey, gamePublicKey: PublicKey, item: ItemMetadata, imagePath: string) {
-  // const arweaveManifest = await createArweaveManifestForAssets(imagePath);
-  // const assetCost = await calculateTotalAssetCost(imagePath, item, arweaveManifest);
   const assetCost = await fetchAssetCostToStore(imagePath, item);
-  console.log(assetCost)
   return (await createFeeTransferTransaction(userAddress, gamePublicKey, assetCost));
 }
 
+/** Uploads image and metadata to Irys and returns the metadata URL, or null on failure. */
 async function uploadAssetFiles(gamePrivateKey: Uint8Array, imagePath: string, metadata: ItemMetadata) {
-  // const arweaveManifest = await createArweaveManifestForAssets(imagePath);
   try {
-    // const [manifestUrl, imageUrl] =  await uploadData(txId, imagePath, metadata, arweaveManifest, "devnet");
     const manifestUrl = await uploadAssets(gamePrivateKey, imagePath, metadata)
-    console.log(manifestUrl);
     return manifestUrl;
   } catch (e){
     console.debug(e)
@@ -33,10 +24,8 @@ async function uploadAssetFiles(gamePrivateKey: Uint8Array, imagePath: string, m
   }
 }
 
-
-
+/** Builds and partially signs an NFT mint transaction (payer is a noop signer; user must sign and send). */
 export async function createMintTransaction(item: ItemMetadata, imagePath: string, keypair: Keypair, userAddress: PublicKey) {
-
   const umi = createDevnetUmi()
 
   const mint = generateSigner(umi);
@@ -64,7 +53,6 @@ export async function createMintTransaction(item: ItemMetadata, imagePath: strin
   .setBlockhash(await umi.rpc.getLatestBlockhash())
   .setFeePayer(payer)
   .buildAndSign(umi);
-
 
   return metadataTransaction;
 }

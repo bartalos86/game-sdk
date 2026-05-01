@@ -1,4 +1,3 @@
-// eth-sdk/src/items/irys.ts
 import { Uploader } from "@irys/upload";
 import Ethereum from "@irys/upload-ethereum";
 import fs from "fs";
@@ -11,6 +10,7 @@ function isPositiveIrysAmount(amount: { toString(): string }): boolean {
   return BigInt(amount.toString()) > BigInt(0);
 }
 
+/** Returns an Irys uploader authenticated with the given Ethereum private key (devnet). */
 export async function getIrysUploader(
   irysPrivateKey: `0x${string}`,
   rpcUrl: string = DEFAULT_ETH_RPC
@@ -21,6 +21,7 @@ export async function getIrysUploader(
     .devnet();
 }
 
+/** Returns the buffered Irys storage cost (wei) for the given image + metadata JSON (1.2× buffer). */
 export async function fetchAssetCostToStore(
   imagePath: string,
   metadata: ItemMetadata,
@@ -35,6 +36,7 @@ export async function fetchAssetCostToStore(
   return price.multipliedBy(1.2);
 }
 
+/** Uploads image then metadata JSON to Irys and returns the metadata gateway URL. */
 export async function uploadAssets(
   imagePath: string,
   metadata: ItemMetadata,
@@ -52,6 +54,7 @@ export async function uploadAssets(
   );
 }
 
+/** Funds Irys if needed, uploads the image file, and returns its gateway URL. */
 export async function uploadImageAsset(
   imagePath: string,
   irysPrivateKey: `0x${string}`,
@@ -67,6 +70,7 @@ export async function uploadImageAsset(
   return `${IRYS_GATEWAY_BASE_URL}/${imageId}`;
 }
 
+/** Funds Irys if needed, uploads the metadata JSON, and returns its gateway URL. */
 export async function uploadMetadataAsset(
   metadata: ItemMetadata,
   irysPrivateKey: `0x${string}`,

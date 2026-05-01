@@ -5,12 +5,8 @@ import { ItemMetadata } from "../base/metadata";
 import { fetchAssetCostToStore } from "./irys";
 
 /**
- * Returns the transaction parameters for a transfer of ETH from the user to the
- * Irys funding wallet. The transaction itself is sent in the frontend (user signs
- * with their wallet). See game-sdk/examples/eth-fee-transfer-frontend.example.ts
- *
- * Flow: 1) get params from this function → 2) sendTransaction(params) in frontend
- * → 3) after confirmation, call createMintTransaction(...)
+ * Returns ETH transfer params (to, value) for funding Irys storage.
+ * The caller signs and sends the transaction; after confirmation call createMintAuthorization.
  */
 export async function createFileUploadFeeTransferTransaction(params: {
   item: ItemMetadata;
@@ -52,12 +48,14 @@ export type MintAuthorization = {
   signature: Hex;
 };
 
+/** Encodes metadata as a base64 data URI for on-chain tokenUri storage. */
 export function metadataToDataUri(metadata: ItemMetadata): string {
   const json = JSON.stringify(metadata);
   const base64 = Buffer.from(json, "utf8").toString("base64");
   return `data:application/json;base64,${base64}`;
 }
 
+/** Generates a random 128-bit nonce for replay-attack prevention. */
 export function createNonce(): bigint {
   const bytes = randomBytes(16);
   let hex = "0x";
@@ -67,6 +65,10 @@ export function createNonce(): bigint {
   return BigInt(hex);
 }
 
+/**
+ * Signs an EIP-712 Mint typed-data payload with the game authority key.
+ * Returns the authorization object to pass to mintWithSignature on-chain.
+ */
 export async function createMintAuthorization(params: {
   contractAddress: Address;
   gameAuthorityPrivateKey: Hex;
@@ -125,12 +127,7 @@ export async function createMintAuthorization(params: {
   };
 }
 
-/**
- * Estimate Irys storage cost for the image + metadata.
- * Mirrors createFileUploadFeeTransferTransaction on the Solana side.
- * On Ethereum the Irys funding happens inside uploadAssets rather than as a
- * separate on-chain transfer, so only the cost estimate is returned here.
- */
+/** Returns the estimated Irys storage cost for the given image + metadata (wei, 1.2× buffer). */
 export async function estimateUploadCost(
   imagePath: string,
   item: ItemMetadata,

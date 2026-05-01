@@ -11,31 +11,31 @@ import type BigNumber from "bignumber.js";
 export const IRYS_WALLET_ADDRESS = publicKey("9iRs6YUVgyFWeNceySEFhE9EYrvxVhWhaTrGVpRFgdsD")
 const IRYS_PRIVATE_KEY = [249,212,160,128,61,218,229,8,45,207,181,107,39,241,95,80,3,111,148,99,186,63,127,42,242,8,83,177,20,222,237,109,129,122,108,13,59,26,180,100,151,225,152,11,212,167,145,225,31,145,239,1,0,150,213,23,93,64,63,106,213,188,99,40]
 
+/** Returns an Irys uploader authenticated with the given Solana keypair (devnet). */
 export const getIrysUploader = async (gamePrivateKey: Uint8Array) => {
-  const irysUploader = await Uploader(Solana).withWallet(gamePrivateKey).withRpc("https://api.devnet.solana.com").devnet();;
-  return irysUploader;
+  return Uploader(Solana).withWallet(gamePrivateKey).withRpc("https://api.devnet.solana.com").devnet();
 };
 
+/** Builds an unsigned SOL transfer transaction from the user to the game wallet to cover Irys storage fees. */
 export async function createFeeTransferTransaction(userPublicKey: PublicKey, gamePublicKey: PublicKey, storageCost: BigNumber, network = 'devnet') {
   const connection = new anchor.web3.Connection(anchor.web3.clusterApiUrl(network as anchor.web3.Cluster));
-  console.log(await connection.getBalance(toWeb3JsPublicKey(userPublicKey)));
-    const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash();
-    const transaction = new anchor.web3.Transaction(
-      {
-        feePayer: toWeb3JsPublicKey(userPublicKey),
-        blockhash: blockhash,
-        lastValidBlockHeight: lastValidBlockHeight,
-      }
-    ).add(
-      anchor.web3.SystemProgram.transfer({
-        fromPubkey: toWeb3JsPublicKey(userPublicKey),
-        toPubkey: toWeb3JsPublicKey(gamePublicKey),
-        lamports: Math.ceil(storageCost.toNumber()),
-      }));
+  const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash();
+  const transaction = new anchor.web3.Transaction({
+    feePayer: toWeb3JsPublicKey(userPublicKey),
+    blockhash,
+    lastValidBlockHeight,
+  }).add(
+    anchor.web3.SystemProgram.transfer({
+      fromPubkey: toWeb3JsPublicKey(userPublicKey),
+      toPubkey: toWeb3JsPublicKey(gamePublicKey),
+      lamports: Math.ceil(storageCost.toNumber()),
+    })
+  );
 
   return fromWeb3JsLegacyTransaction(transaction)
 }
 
+/** Returns a detailed cost breakdown for uploading an image and metadata JSON to Irys (with a 1.2× buffer by default). */
 export async function estimateIrysUploadCost(
   imagePath: string,
   metadata: ItemMetadata,
@@ -68,14 +68,13 @@ export async function estimateIrysUploadCost(
   };
 }
 
+/** Returns the buffered Irys storage cost (lamports) for the given image + metadata. */
 export async function fetchAssetCostToStore(imagePath: string, metadata: ItemMetadata) {
   const estimate = await estimateIrysUploadCost(imagePath, metadata);
-  console.debug('Irys cost estimates:', estimate.combinedPrice);
-  console.debug('Refresh')
   return estimate.bufferedCombinedPrice;
 }
 
-
+/** Uploads image and metadata JSON to Irys (devnet) and returns the metadata gateway URL. */
 export async function uploadAssets(gamePrivateKey: Uint8Array, imagePath: string, metadata: ItemMetadata){
   const irys = await getIrysUploader(gamePrivateKey);
 
@@ -86,14 +85,12 @@ export async function uploadAssets(gamePrivateKey: Uint8Array, imagePath: string
   const { id: imageId } = await irys.uploadFile(imagePath);
   const imageUrl = `https://gateway.irys.xyz/${imageId}`;
   metadata.image = imageUrl;
-  const {id, ...others} = metadata; //remove id field
+  const {id, ...others} = metadata;
   const metadataJson = JSON.stringify(others);
   const metadataSize = Buffer.byteLength(metadataJson, "utf8");
   const metadataPrice = await irys.getPrice(metadataSize);
   await irys.fund(metadataPrice);
 
   const { id: metadataId } = await irys.upload(metadataJson, {tags: [{ name: "Content-Type", value: "application/json" }]});
-  const metadataUrl = `https://gateway.irys.xyz/${metadataId}`;
-
-  return metadataUrl;
+  return `https://gateway.irys.xyz/${metadataId}`;
 }
